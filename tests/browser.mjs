@@ -61,7 +61,7 @@ try {
     console.log(await p.locator('#results').innerText())
     await p.click('#again')
     await p.waitForFunction(
-      () => document.querySelector('#round').textContent === 'ROUND 1',
+      () => document.querySelector('#round').textContent === '라운드 1',
     )
   }
   await p.keyboard.press('p')

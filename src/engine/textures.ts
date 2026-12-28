@@ -1,5 +1,5 @@
 export async function bitmap(name: string) {
-  const r = await fetch('/assets/' + name)
+  const r = await fetch('assets/' + name)
   if (!r.ok) throw Error(name)
   return createImageBitmap(await r.blob(), {
     colorSpaceConversion: 'none',

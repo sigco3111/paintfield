@@ -15,7 +15,7 @@ export async function materials() {
   const props = ['uniform2', 'rock', 'branch', 'debris']
   const [sky, probes, bigA, bigB, cut, propA, propB] = await Promise.all([
     bitmap('sky-hdr.avif'),
-    fetch('/assets/probes.bin').then((r) => r.arrayBuffer()),
+    fetch('assets/probes.bin').then((r) => r.arrayBuffer()),
     Promise.all(big.map((n) => bitmap(n + '-a.avif'))),
     Promise.all(big.map((n) => bitmap(n + '-b.avif'))),
     Promise.all(plants.map(bitmap)),

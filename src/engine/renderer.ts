@@ -80,7 +80,7 @@ export class Renderer {
     const [surfaces, meshes, skin] = await Promise.all([
       bitmaps,
       shapes(),
-      fetch('/assets/athlete.skin').then((r) => r.arrayBuffer()),
+      fetch('assets/athlete.skin').then((r) => r.arrayBuffer()),
     ])
     const sky = uploadSky(device, surfaces.sky).createView()
     const textures = [

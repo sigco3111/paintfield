@@ -13,7 +13,7 @@ export function resetHUD() {
 export function feedback(e: Event, m: Match) {
   if (e.kind !== 'out') return
   if (e.player === m.hero) {
-    text('notice', '✓  ' + e.target!.name + ' eliminated')
+    text('notice', '✓  ' + e.target!.name + ' 아웃')
     until = m.clock + 1.45
   }
   if (e.target === m.hero) {
@@ -40,7 +40,7 @@ export function feedback(e: Event, m: Match) {
 export function hud(m: Match, a: Player) {
   const t = Math.ceil(Math.max(m.remaining, 0))
   text('time', Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'))
-  text('round', 'ROUND ' + m.round)
+  text('round', '라운드 ' + m.round)
   text('sa', m.score[0])
   text('sb', m.score[1])
   for (const i of [0, 1]) {
@@ -53,11 +53,11 @@ export function hud(m: Match, a: Player) {
   text(
     'refill',
     a.reload
-      ? 'Reloading'
+      ? '재장전 중'
       : a.ammo < 20
         ? a.reserve
-          ? 'R · Reload'
-          : 'No reserve'
+          ? 'R · 재장전'
+          : '예비 탄 없음'
         : '',
   )
   const energy = el<HTMLProgressElement>('energy')
@@ -72,19 +72,19 @@ export function hud(m: Match, a: Player) {
     sub = ''
   if (m.phase === 'point') {
     title =
-      m.winner < 0 ? 'Draw' : m.winner ? 'Round lost' : 'Round won'
-    sub = 'Round ' + m.round + ' complete'
+      m.winner < 0 ? '무승부' : m.winner ? '라운드 패배' : '라운드 승리'
+    sub = '라운드 ' + m.round + ' 종료'
   } else if (m.phase === 'ready') {
     title = String(Math.ceil(m.delay))
-    sub = 'Yellow team · Eliminate the blue team'
+    sub = '옐로 팀 · 블루 팀을 모두 제거하세요'
   } else if (m.clock < flash) {
-    title = 'You were hit'
-    sub = 'Out for the round'
+    title = '피격됨'
+    sub = '이번 라운드 아웃'
   }
   text(
     'watch',
     m.hero.out && !a.out
-      ? 'Spectating · ' + a.name + '     [Tab] Switch'
+      ? '관전 중 · ' + a.name + '     [Tab] 전환'
       : '',
   )
   const msg = title ? '<small>' + sub + '</small>' + title : ''
@@ -93,15 +93,15 @@ export function hud(m: Match, a: Player) {
 export function results(m: Match) {
   const [a, b] = m.score
   el('results').querySelector('h2')!.textContent =
-    a === b ? 'Draw' : a > b ? 'Victory' : 'Defeat'
+    a === b ? '무승부' : a > b ? '승리' : '패배'
   el('summary').innerHTML =
-    '<label>Yellow × Blue<strong>' +
+    '<label>옐로 × 블루<strong>' +
     a +
     ' × ' +
     b +
-    '</strong></label><label>Your eliminations<strong>' +
+    '</strong></label><label>내 제거 수<strong>' +
     m.hero.tags +
-    '</strong></label><label>Balls fired<strong>' +
+    '</strong></label><label>발사한 공<strong>' +
     m.hero.shots +
     '</strong></label>'
 }

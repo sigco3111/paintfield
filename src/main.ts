@@ -168,7 +168,7 @@ const ready = (async () => {
   settings()
 })().catch(fail)
 canvas.addEventListener('gpulost', () =>
-  fail('The GPU connection was lost. Restart the arena.'),
+  fail('GPU 연결이 끊어졌습니다. 경기장을 다시 시작하세요.'),
 )
 async function play() {
   if (loading) return
@@ -180,11 +180,11 @@ async function play() {
   modal.close()
   audio.start()
   settings()
-  el('start').querySelector('span')!.textContent = 'Getting ready…'
+  el('start').querySelector('span')!.textContent = '준비 중…'
   void lock()
   await ready
   loading = false
-  el('start').querySelector('span')!.textContent = 'Play'
+  el('start').querySelector('span')!.textContent = '플레이'
   if (!renderer || failed) {
     document.exitPointerLock()
     show('error')

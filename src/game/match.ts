@@ -33,7 +33,7 @@ export type Event = {
   target?: Player
 }
 const names = [
-  'You',
+  '나',
   'Mason',
   'Reed',
   'Cole',

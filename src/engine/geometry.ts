@@ -260,7 +260,7 @@ function spindle(type: number) {
 }
 async function load(name: string): Promise<Mesh> {
   const a = new Float32Array(
-    await (await fetch("/assets/" + name + ".mesh")).arrayBuffer(),
+    await (await fetch("assets/" + name + ".mesh")).arrayBuffer(),
   );
   const end = 1 + 8 * a[0];
   return { vertices: a.slice(1, end), indices: new Uint32Array(a.slice(end)) };
