@@ -1,98 +1,187 @@
-# PAINTFIELD
+# 페인트필드 (PAINTFIELD)
 
-A local first-person paintball match in the Woodland arena. You play for the yellow team with four bots against five blue opponents. The first hit from an opponent puts an athlete out for the round. Teammates can block balls without being eliminated.
+> 숲속 경기장에서 벌어지는 1인칭 페인트볼 경기. 웹 브라우저에서 바로 즐기는 WebGPU 게임입니다.
 
-It runs in the browser on a graphics engine written from scratch in TypeScript and WebGPU, with no game engine underneath. It was built with Claude Opus 5.6.
+원작: [loreandlag/paintfield](https://github.com/loreandlag/paintfield) · MIT 라이선스 · Claude Opus 5.6으로 제작된 프로젝트를 한국어로 옮긴 포크입니다.
 
-**Feel free to use, copy, change and build on this code.** If you like it, please follow me on X: [@loreandlag](https://x.com/loreandlag). I would love to see what you make with it.
+**플레이:** https://sigco3111.github.io/paintfield/
 
-![The first version on the left, the current one on the right](media/before-after.jpg)
+![메인 메뉴](screenshots/01-menu.png)
 
-## How to play
+## 게임 소개
 
-Use Chrome with graphics acceleration, a mouse and a keyboard. The project was tested on Apple Silicon. For a clean install, use Node.js 24 and the commands below.
+우드랜드 경기장에서 열리는 오프라인 1인칭 페인트볼 경기입니다. 플레이어는 옐로 팀으로 4명의 봇과 함께 블루 팀 5명과 맞붙습니다. 상대에게 한 발만 맞아도 그 라운드는 아웃되고, 팀원이 대신 공을 맞아줄 수도 있습니다.
+
+게임 엔진 없이 TypeScript와 WebGPU로 직접 작성한 그래픽 엔진 위에서 돌아갑니다. 외부 서비스 호출 없이 모든 에셋이 로컬에 들어 있어 설치 후에는 네트워크 없이 경기가 진행됩니다.
+
+## 조작법
+
+| 동작 | 키 |
+| --- | --- |
+| 이동·시점 | WASD + 마우스 |
+| 발사(점사 포함) | 마우스 왼쪽 |
+| 조준 | 마우스 오른쪽 길게 |
+| 재장전 | R |
+| 전력 질주 | 시프트 + W |
+| 앉기 | C 길게 |
+| 이동 중 다이빙, 정지 상태에서 엎드리기 | X |
+| 일어나기 | X, C, 스페이스, 시프트 + W |
+| 점프 | 스페이스 |
+| 일시정지 | ESC 또는 P |
+| 아웃된 뒤 팀원으로 전환 | Tab |
+
+- 다이빙은 기력을 쓰고 약 4m를 날아갑니다. 엎드리면 표적이 작아지고 명중률이 올라가지만 기어서만 움직일 수 있고, 다리는 뒤로 드러나 피격될 수 있습니다.
+- 마커에는 공 100발이 들어 있고 라운드마다 예비 300발이 주어집니다.
+- 점수 옆 막대가 생존 인원을 보여주고, 경기장에 남은 흔적은 다음 경기 전까지 유지됩니다. 설정은 브라우저에 저장됩니다.
+
+## 화면
+
+| 설정 | 조작법 |
+| --- | --- |
+| ![설정](screenshots/02-settings.png) | ![조작법](screenshots/03-controls.png) |
+
+| 매치 설정 |
+| --- |
+| ![매치 설정](screenshots/04-match-setup.png) |
+
+위 네 장은 이 한국어판을 실제로 실행해 PC 해상도(1600×900)로 캡처한 화면입니다.
+
+![원작 플레이 화면(원작 자료)](media/before-after.jpg)
+
+인게임 플레이 화면은 원작 README의 이미지를 원작 자료로 표기해 사용했습니다. 이 포크를 만든 환경의 소프트웨어 렌더러에서 WebGPU 디바이스가 유지되지 않아 실제 플레이 화면을 캡처하지 못했습니다(메뉴·설정·조작법 화면은 정상 캡처).
+
+## 구현된 시스템
+
+### 경기 규칙
+
+- 5대5 팀 제거전. 한 발 맞으면 라운드 아웃, 라운드 종료 시 남은 인원이 많은 팀이 승리하고 상대를 전멸시켜도 승리합니다.
+- 기본 3판 2선승, 라운드 시간 2분(1·2·3·5분 선택 가능), 무승부는 점수 없음. 2점을 먼저 얻으면 경기 종료.
+- 라운드 사이에도 바닥에 남은 페인트 자국이 유지되어 다음 라운드의 시야 판단에 영향을 줍니다.
+
+### 봇 인공지능
+
+- 봇은 경기장 양쪽 측면, 중앙, 오두막을 따라 서로 대칭인 경로를 사용합니다.
+- 앉기, 구멍으로 엿보기, 최대 3발 점사, 엄폐 복귀를 조합하고, 노출되면 뒤로 다이빙하거나 엎드립니다.
+- 시야각, 사선, 최근 목격 위치, 소리가 난 대략적 방향을 근거로 판단하고, 역할마다 전진을 시작하는 시점이 다릅니다.
+- 난이도(초보·보통·고급)는 인지 범위, 반응 속도, 명중률, 이동 표적 예측 정확도에 영향을 줍니다.
+
+### 헬멧 뷰
+
+- 카메라가 마스크 안쪽에 위치해 곡면 렌즈, 고글 테두리, 호흡, 머리 흔들림, 주변 밝기에 적응하는 노출이 표현됩니다.
+- 마커는 시점보다 살짝 앞을 따라갑니다. 설정에서 **헬멧 뷰**를 끄거나 **카메라 흔들림**을 줄일 수 있습니다.
+
+### 사운드와 피드백
+
+- 공간 음향으로 발소리·사격음의 방향을 전달하고, 피격 시 화면에 페인트가 튀는 연출과 함께 아웃 알림이 표시됩니다.
+- 아웃된 뒤에는 팀원 시점으로 관전하며 Tab으로 전환합니다.
+
+## 기술 상세
+
+### 스택
+
+- **언어**: TypeScript (게임 코드 4,633줄), WGSL 셰이더 976줄
+- **그래픽**: WebGPU. 상용 게임 엔진 없이 자체 엔진 구현(Three.js 등 3D 라이브러리 미사용)
+- **빌드**: Vite 8, TypeScript 7 (`tsc --noEmit`로 타입 검사 후 번들)
+- **폰트**: `@fontsource` 패키지로 Inter, Anton, Barlow Condensed + 한국어용 Noto Sans KR 번들
+- **테스트**: `node:test`(tsx) 단위 테스트 17개, Playwright 브라우저 테스트, 밸런스 시뮬레이션 스크립트
+
+### 디렉터리 구조
+
+```
+src/
+  main.ts              입력, 메뉴, 100Hz 시뮬레이션 클록, 렌더 루프 연결
+  style.css            HUD·메뉴 스타일, 폰트 로드
+  engine/              자체 엔진
+    math.ts            벡터·행렬 수학
+    geometry.ts        메시 준비, 정점 처리
+    textures.ts        텍스처·밉맵 로딩
+    renderer.ts        WebGPU 디바이스, 파이프라인, 섀도 패스, 인스턴싱
+    post.ts / post.wgsl 후처리 체인
+    world.wgsl         월드 렌더링 셰이더
+    common.wgsl        공용 셰이더 함수
+    irradiance.ts      구면 조화(SH) 간접광 프로브
+    navigation.ts      내비게이션·경로 탐색
+    physics.ts         충돌·탄도
+    pose.ts            스켈레톤·IK 포즈
+    audio.ts           공간 음향
+  game/                게임 규칙과 표현
+    arena.ts           우드랜드 경기장 정의
+    match.ts           라운드·점수·플레이어 상태
+    tactics.ts         봇 판단 로직
+    models.ts          선수·장비 모델 조립, 애니메이션, 시각 효과
+    headcam.ts         헬멧 카메라와 조준
+    hud.ts             HUD·결과 화면 갱신
+    materials.ts       재질·텍스처 목록
+    menu.ts            메뉴 DOM과 배경 연출
+    sounds.ts          효과음 트리거
+tools/                 비주얼 비교 도구, 라이트 프로브 베이크 스크립트
+tests/                 단위·브라우저·밸런스 테스트
+public/assets/         메시, 텍스처, 사운드 등 런타임 에셋
+```
+
+### 렌더링 파이프라인
+
+- 모든 품질 프로필이 같은 HDR 파이프라인을 사용합니다. **고품질**은 화면 해상도(최대 1920px 폭)와 3072px 섀도 맵, **균형**은 동적 해상도와 2048px, **성능**은 해상도를 낮추고 1536px 섀도를 쓰며 화면 공간 반사를 끕니다.
+- 선형 HDR로 계산하고 마지막 단계에서 자동 노출, 렌즈 왜곡, 모션 블러, 절제된 블룸, AgX 톤 커브, 적응형 샤프닝, 그레인을 적용합니다.
+- 간접광은 구면 조화 프로브 그리드로 처리하며, `tools/bake`에서 태양 1회 바운스와 수관 음영을 미리 계산합니다.
+- 태양광은 카메라를 따라가는 섀도 캐스케이드와 경기장 전체를 덮는 캐스케이드 2개로 처리하고 PCSS를 사용합니다. 앰비언트 오클루전, 컨택트 섀도, 볼류메트릭 포그는 절반 해상도에서 계산합니다.
+- 깊이 프리패스로 컷아웃과 투명 전환을 정리해 픽셀당 한 번만 조명합니다.
+- TAA는 바람, 선수, 1인칭 장비의 모션 벡터를 사용합니다.
+- 나무는 종류와 거리에 따라 3,300~26,000 삼각형으로 세부 단계를 바꾸고 디더 전환을 씁니다. 그림자 맵에도 같은 바람 변형을 적용합니다.
+- 장비 메시는 근거리·원거리 두 벌을 쓰고, 정점에 구워 둔 오클루전과 마모 값을 셰이더에서 먼지·긁힘·금속 노출에 사용합니다.
+- 유니폼은 24개 조인트 팔레트로 GPU에서 변형하고, 이동 거리에 맞춰 보행 주기를 재생하며 팔꿈치·무릎 IK로 앉기·다이빙·기어가기·재장전 자세를 잡습니다.
+
+### 시뮬레이션
+
+- 게임 로직은 100Hz 고정 스텝으로 돌고 렌더는 화면 주사율에 맞춰 보간합니다.
+- 탄도, 충돌, 생존 판정은 `engine/physics.ts`와 `game/match.ts`에 분리되어 있어 브라우저 없이도 테스트할 수 있습니다.
+
+## 실행 방법
+
+Chrome에서 그래픽 가속을 켜고 마우스·키보드로 플레이합니다. 원작은 Apple Silicon에서 검증되었습니다. Node.js 24 기준 설치 절차입니다.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite and click **Play**. The arena needs WebGPU and a secure context such as localhost or HTTPS. All assets are local, so after installation the match runs without external services.
+Vite가 출력하는 로컬 주소를 열고 **플레이**를 누르면 됩니다. WebGPU와 보안 컨텍스트(localhost 또는 HTTPS)가 필요합니다.
 
-Select **Woodland** in the lower right corner to set the round length, bot skill and ball velocity. The defaults are two minutes per round, normal skill and 84 m/s. A team wins by eliminating every opponent or by having more athletes left at the end. Draws score nothing. The match ends at two points or after three rounds.
-
-| Action | Control |
-| --- | --- |
-| Move and look | WASD and mouse |
-| Fire, including bursts | Left button |
-| Aim | Hold the right button |
-| Reload | R |
-| Sprint | Left Shift + W |
-| Crouch | Hold C |
-| Dive while moving, or go prone when still | X |
-| Get up | X, C, Space or Shift + W |
-| Jump | Space |
-| Pause | Esc or P |
-| Switch teammate after elimination | Tab |
-
-A dive costs breath and throws you about four metres. Prone, you are a lower target and shoot more accurately, but you only crawl. Your legs trail behind you and can be hit.
-
-The marker holds 100 balls, with another 300 in reserve per round. The bars beside the score show the active players. Marks on the field stay between rounds until the next match. Preferences are saved in this browser.
-
-### Helmet view
-
-The camera sits inside the mask: a curved lens, the goggle rim, breathing, head movement and an exposure that adapts to the light. The marker follows the aim slightly ahead of the head. In **Settings**, turn it off with **Helmet view**, or reduce the shake with **Camera motion**.
-
-## Opponents
-
-The teams use mirrored routes along the sides, through the centre and through the hut. Bots crouch, peek through an opening, fire bursts of up to three shots and return to cover. They may dive back into shelter, or drop to the ground when caught in the open. Field of view, line of fire, last sightings and the rough position of sounds guide their decisions. Each role starts to press forward at a different time. Skill changes perception, reaction, accuracy and how well they lead a moving target.
-
-## Rendering
-
-Every profile uses the same HDR pipeline. **High** keeps the screen resolution, up to 1920 pixels wide, with 3072-pixel shadows and more samples. **Balanced** uses dynamic resolution and 2048-pixel shadows. **Performance** lowers the resolution, uses 1536-pixel shadows and turns off screen-space reflections. The performance option shows FPS, internal resolution and drawn instances, including the shadow pass.
-
-- [Engine](src/engine) holds vector maths, mesh preparation, texture and mipmap loading, WebGPU rendering, WGSL shaders, navigation, collisions and spatial audio.
-- [Game](src/game) defines the arena, rules, bot behaviour, model assembly, animation, helmet camera, HUD and sounds.
-- [Browser integration](src/main.ts) connects input, the menu, the 100 Hz simulation clock and the draw loop.
-- [Credits](CREDITS.md) lists the source and licence of every asset. [Art](ART.md) records the cover prompt and how the models are made.
-- [Visual tools](tools/visual) compare image and GPU cost from fixed cameras, and record gameplay video.
-
-### Light and motion
-
-- The image is computed in linear HDR. The end of the pipeline applies automatic exposure, lens distortion, motion blur, restrained bloom, an AgX curve, adaptive sharpening and grain.
-- Indirect light comes from a grid of spherical-harmonic probes, computed outside the game by [tools/bake](tools/bake) with one sun bounce and canopy shade. Run `arena.ts` and `probes.py` again if you change walls or trees.
-- The sun uses two stable shadow cascades with [PCSS](https://developer.download.nvidia.com/shaderlibrary/docs/shadow_PCSS.pdf): one follows the camera and the other covers the arena. Occlusion, contact shadows and volumetric fog are computed at half resolution.
-- A depth prepass settles cut-outs and transitions, so each pixel is lit only once.
-- Temporal antialiasing uses per-object motion vectors, including wind, athletes and first-person equipment.
-- Trunk and crown detail are selected together. Each tree ranges from about 3,300 to 26,000 triangles depending on species and distance. Detail changes use a dithered transition. The same wind deformation is applied to the image and the shadow map.
-- Sculpted equipment has a near and a far mesh. Its vertices carry baked occlusion and edge wear, which the shader uses for dust, scuffs and bare metal.
-- The uniform is deformed on the GPU by a palette of 24 joints. Locomotion cycles follow the distance travelled. Inverse kinematics guides elbows and knees, including crouching, diving, crawling and reloading.
-
-## Checks
+### 검사
 
 ```sh
-npm test
-npm run build
-npm run test:browser
+npm test                  # 단위 테스트 17개
+npm run build             # 타입 검사 + 프로덕션 빌드
+npm run test:browser      # Playwright로 실제 경기 진행 확인
 MATCH=1 npm run test:browser
 npx tsx tests/balance.ts 64 1
 PASSIVE=1 npx tsx tests/balance.ts 36 1
 ```
 
-The first command runs the simulation tests. The second checks TypeScript and builds the static distribution in dist. The browser tests need a local Chrome with WebGPU and use Playwright. With MATCH=1 they wait for the match to end, start a rematch and check the return to the menu.
+### 배포
 
-The balance run uses 120-second rounds, 84 m/s and repeatable seeds. Its arguments are the number of rounds and the skill levels to test (0, 1 or 2). The simulated player advances through the centre, stops and aims at the first visible opponent ahead, with a 410 ms delay when changing target. PASSIVE=1 leaves the player still. These runs help detect regressions and do not estimate real players' win rate.
+- `npm run build` 결과를 `gh-pages` 브랜치 루트에 올리고, GitHub Pages가 그 브랜치를 바라보게 설정했습니다.
+- 저장소 하위 경로(`/paintfield/`)에서 동작하도록 `vite.config.ts`의 `base`를 지정하고, 코드에서 `/assets/...`로 시작하던 에셋 경로를 상대 경로로 바꿨습니다.
 
-To record another round, pick a seed with `npx tsx tools/visual/scout.ts 0 100` and pass it to `node tools/visual/record.mjs media/clip.mp4 --seed N`. This needs ffmpeg.
+## 이 포크에서 바꾼 것 (한국어화)
 
-## Limits of this version
+- 메인 메뉴, 설정, 조작법, 매치 설정, 일시정지, 결과, 오류 화면의 모든 문구 번역
+- HUD 문구(라운드 표시, 재장전, 예비 탄 없음, 피격·관전 알림, 라운드 승패, 결과 요약) 번역
+- 로딩·오류 메시지 번역, 선수 이름 중 'You'를 '나'로 변경(다른 선수 이름은 원작 유지)
+- 한국어 표시를 위한 Noto Sans KR 폰트 추가와 폰트 스택 보정
+- GitHub Pages 하위 경로 배포를 위한 base 경로·에셋 경로 수정
+- README 한국어판 작성(원본은 `README.en.md`로 보존), 실행 화면 스크린샷 추가
+- 원작의 ID·구조·라이선스·크레딧은 그대로 유지
 
-The arena is flat. Trunks, spools and bodies use simplified collision volumes, and flat decals can run past corners. Animation combines clips with procedural poses. Audio is synthesised. Reflections combine screen space with the environment panorama. Indirect light is fixed and does not react to moving objects. The cover art is a still image, with particles and a live 3D preview of the arena.
+## 라이선스 및 원작 표기
 
-This version covers offline elimination in Woodland. Other maps and modes, multiplayer, progression, customisation, a generic ECS and native apps are outside this stage.
+- 원작: [loreandlag/paintfield](https://github.com/loreandlag/paintfield) · MIT License · Copyright (c) 2026 loreandlag
+- 이 저장소는 원작을 포크해 한국어 UI를 적용한 비공식 번역판입니다. 코드와 에셋의 권리는 원작자에게 있으며, 원작 라이선스(MIT) 조건에 따라 배포합니다.
+- 에셋 출처와 라이선스는 원작의 [CREDITS.md](CREDITS.md)에 정리되어 있습니다.
+- 원작자 요청이 있으면 이 포크는 비공개로 전환합니다.
 
-## Licence
+## 알려진 제한
 
-The code is released under the [MIT licence](LICENSE): use it, copy it, modify it and ship it, including in commercial projects. Keep the licence notice in your copy. Third-party assets and fonts keep their own licences, listed in [CREDITS.md](CREDITS.md).
-
-Following [@loreandlag](https://x.com/loreandlag) is not required, but it is very much appreciated.
+- 데스크톱 Chrome 기준입니다. 모바일 브라우저에서는 테스트하지 않았습니다.
+- WebGPU를 지원하지 않는 브라우저에서는 시작할 수 없고 오류 화면이 표시됩니다.
+- 소프트웨어 렌더러 환경에서는 그래픽 디바이스가 유지되지 않아 인게임 화면을 캡처하지 못했습니다.
